@@ -1,0 +1,630 @@
+﻿@using WeatherApp.Models
+@{
+    Layout = null;
+    ViewBag.Title = "Weather Moscow";
+    var currentHour = DateTime.Now.Hour;
+
+    // Функция перевода погодных условий
+    string TranslateCondition(string condition)
+    {
+        if (string.IsNullOrEmpty(condition)) return condition;
+
+        string cleaned = condition.Trim();
+
+        var translations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Sunny", "Солнечно" },
+            { "Partly Cloudy", "Переменная облачность" },
+            { "Cloudy", "Облачно" },
+            { "Overcast", "Пасмурно" },
+            { "Mist", "Туман" },
+            { "Fog", "Туман" },
+            { "Light rain", "Небольшой дождь" },
+            { "Moderate rain", "Дождь" },
+            { "Heavy rain", "Сильный дождь" },
+            { "Patchy rain nearby", "Местами дождь" },
+            { "Clear", "Ясно" },
+            { "Thunderstorm", "Гроза" },
+            { "Snow", "Снег" },
+            { "Light snow", "Небольшой снег" }
+        };
+
+        return translations.ContainsKey(cleaned) ? translations[cleaned] : condition;
+    }
+}
+
+<!DOCTYPE html>
+<html lang="ru" oncontextmenu="return false;">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>@ViewBag.Title | Weather App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+        }
+
+        .navbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #60a5fa;
+        }
+
+            .logo i {
+                color: #60a5fa;
+                margin-right: 0.5rem;
+            }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+            .nav-links a {
+                color: #94a3b8;
+                text-decoration: none;
+                font-weight: 500;
+                transition: color 0.3s;
+                cursor: pointer;
+            }
+
+                .nav-links a:hover {
+                    color: #60a5fa;
+                }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+            .glass-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5);
+                border-color: rgba(96, 165, 250, 0.3);
+            }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-left: 4px solid #60a5fa;
+            padding-left: 1rem;
+        }
+
+            .card-title i {
+                color: #60a5fa;
+                font-size: 1.5rem;
+            }
+
+        .current-weather {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+            filter: drop-shadow(0 0 20px rgba(96, 165, 250, 0.3));
+        }
+
+        .temp-main {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .condition-text {
+            font-size: 1.25rem;
+            color: #94a3b8;
+            margin-top: 0.5rem;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1.25rem;
+            border-radius: 24px;
+            min-width: 220px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+            .detail-item i {
+                width: 24px;
+                color: #60a5fa;
+                font-size: 1.1rem;
+            }
+
+            .detail-item span:last-child {
+                font-weight: 500;
+            }
+
+        .hourly-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 1rem;
+            padding: 0.5rem 0;
+            scrollbar-width: thin;
+            scrollbar-color: #60a5fa #334155;
+        }
+
+            .hourly-container::-webkit-scrollbar {
+                height: 6px;
+            }
+
+            .hourly-container::-webkit-scrollbar-track {
+                background: #334155;
+                border-radius: 10px;
+            }
+
+            .hourly-container::-webkit-scrollbar-thumb {
+                background: #60a5fa;
+                border-radius: 10px;
+            }
+
+        .hour-card {
+            min-width: 100px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 24px;
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+            .hour-card:hover {
+                background: rgba(96, 165, 250, 0.15);
+                border-color: rgba(96, 165, 250, 0.3);
+                transform: scale(1.02);
+            }
+
+        .hour-time {
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 0.75rem;
+        }
+
+        .hour-card img {
+            width: 48px;
+            height: 48px;
+        }
+
+        .hour-temp {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0.5rem 0;
+        }
+
+        .hour-rain {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .days-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .day-card {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 24px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+            .day-card:hover {
+                background: rgba(96, 165, 250, 0.1);
+                border-color: rgba(96, 165, 250, 0.3);
+                transform: translateY(-4px);
+            }
+
+        .day-date {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 1rem;
+        }
+
+        .day-card img {
+            width: 64px;
+            height: 64px;
+            margin: 0.5rem 0;
+        }
+
+        .day-temp {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+
+        .day-temp-range {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+        }
+
+        .day-condition {
+            margin: 0.75rem 0;
+            color: #cbd5e1;
+        }
+
+        .error-box, .loading-box {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+            .error-box h2 {
+                color: #f87171;
+                margin-bottom: 1rem;
+            }
+
+        .btn-retry {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .btn-retry:hover {
+                transform: scale(1.02);
+                box-shadow: 0 10px 25px -5px rgba(96, 165, 250, 0.4);
+            }
+
+        .loading-box {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(96, 165, 250, 0.3);
+            border-top-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 3rem;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+            .footer a {
+                color: #60a5fa;
+                text-decoration: none;
+            }
+
+                .footer a:hover {
+                    text-decoration: underline;
+                }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 32px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            position: relative;
+        }
+
+            .modal-content h3 {
+                font-size: 1.5rem;
+                margin-bottom: 1rem;
+                color: #60a5fa;
+            }
+
+            .modal-content p {
+                color: #cbd5e1;
+                line-height: 1.6;
+                margin: 1rem 0;
+            }
+
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+            .close-modal:hover {
+                color: #f87171;
+            }
+
+        @@media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .current-weather {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .weather-main {
+                justify-content: center;
+            }
+
+            .nav-links {
+                gap: 1rem;
+            }
+
+            .glass-card {
+                padding: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-cloud-sun"></i> Weather<span style="color:#60a5fa">Moscow</span>
+            </div>
+            <ul class="nav-links">
+                <li><a onclick="showModal('home')"><i class="fas fa-home"></i> Главная</a></li>
+                <li><a onclick="showModal('about')"><i class="fas fa-info-circle"></i> О проекте</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        @if (ViewBag.Error != null)
+        {
+            <div class="error-box">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f87171;"></i>
+                <h2>@ViewBag.Error</h2>
+                <button class="btn-retry" onclick="location.href='@Url.Action("Retry", "Weather")'">
+                    <i class="fas fa-sync-alt"></i> Повторить запрос
+                </button>
+            </div>
+        }
+        else if (Model == null)
+        {
+            <div class="loading-box">
+                <div class="spinner"></div>
+                <p>Загрузка данных о погоде...</p>
+            </div>
+        }
+        else
+        {
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    @Model.location.name, @Model.location.country
+                    <span style="font-size: 0.9rem; color:#94a3b8;">@Model.location.localtime</span>
+                </div>
+                <div class="current-weather">
+                    <div class="weather-main">
+                        <img class="weather-icon" src="https:@Model.current.condition.icon" alt="@TranslateCondition(Model.current.condition.text)" />
+                        <div>
+                            <div class="temp-main">@Model.current.temp_c°C</div>
+                            <div class="condition-text">@TranslateCondition(Model.current.condition.text)</div>
+                        </div>
+                    </div>
+                    <div class="weather-details">
+                        <div class="detail-item"><i class="fas fa-thermometer-half"></i><span>Ощущается: @Model.current.feelslike_c°C</span></div>
+                        <div class="detail-item"><i class="fas fa-tint"></i><span>Влажность: @Model.current.humidity%</span></div>
+                        <div class="detail-item"><i class="fas fa-wind"></i><span>Ветер: @Model.current.wind_kph км/ч</span></div>
+                        <div class="detail-item"><i class="fas fa-sun"></i><span>UV индекс: @Model.current.uv</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fas fa-clock"></i> Почасовой прогноз
+                </div>
+                <div class="hourly-container">
+                    @{
+                        var forecastDays = Model.forecast.forecastday;
+
+                        // Получаем часы через dynamic
+                        dynamic todayHoursDynamic = forecastDays[0].hour;
+                        dynamic tomorrowHoursDynamic = forecastDays[1].hour;
+
+                        // Создаем списки вручную
+                        var todayHours = new List<Hour>();
+                        var tomorrowHours = new List<Hour>();
+
+                        foreach (var h in todayHoursDynamic)
+                        {
+                            todayHours.Add(h);
+                        }
+
+                        foreach (var h in tomorrowHoursDynamic)
+                        {
+                            tomorrowHours.Add(h);
+                        }
+
+                        var remainingTodayHours = new List<Hour>();
+                        foreach (var hour in todayHours)
+                        {
+                            if (DateTime.TryParse(hour.time, out DateTime hourTime))
+                            {
+                                if (hourTime.Hour >= currentHour)
+                                {
+                                    remainingTodayHours.Add(hour);
+                                }
+                            }
+                        }
+
+                        var allHours = new List<Hour>();
+                        allHours.AddRange(remainingTodayHours);
+                        allHours.AddRange(tomorrowHours);
+                    }
+                    @foreach (var hour in allHours)
+                    {
+                        var hourTime = DateTime.TryParse(hour.time, out DateTime dt) ? dt.ToString("HH:mm") : "---";
+                        <div class="hour-card">
+                            <div class="hour-time">@hourTime</div>
+                            <img src="https:@hour.condition.icon" alt="@TranslateCondition(hour.condition.text)" />
+                            <div class="hour-temp">@hour.temp_c°C</div>
+                            <div class="hour-rain"><i class="fas fa-umbrella"></i> @hour.chance_of_rain%</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fas fa-calendar-week"></i> Прогноз на 3 дня
+                </div>
+                <div class="days-container">
+                    @foreach (var day in Model.forecast.forecastday)
+                    {
+                        var date = DateTime.TryParse(day.date, out DateTime d) ? d.ToString("dd MMMM, ddd") : day.date;
+                        <div class="day-card">
+                            <div class="day-date">@date</div>
+                            <img src="https:@day.day.condition.icon" alt="@TranslateCondition(day.day.condition.text)" />
+                            <div class="day-temp">@day.day.avgtemp_c°C</div>
+                            <div class="day-temp-range">
+                                <i class="fas fa-arrow-up" style="color:#f87171;"></i> @day.day.maxtemp_c° &nbsp;
+                                <i class="fas fa-arrow-down" style="color:#60a5fa;"></i> @day.day.mintemp_c°
+                            </div>
+                            <div class="day-condition">@TranslateCondition(day.day.condition.text)</div>
+                            <div class="hour-rain" style="margin-top: 0.5rem;">
+                                <i class="fas fa-cloud-rain"></i> Дождь: @day.day.daily_chance_of_rain%
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <footer class="footer">
+        <p>Разработка: Топорков Александр | Технологии: .NET Framework MVC 5, WeatherAPI.com</p>
+        <p style="margin-top: 0.5rem;">© 2026 Все права защищены | <a onclick="showModal('about')" style="cursor:pointer;">О проекте</a></p>
+    </footer>
+
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h3><i class="fas fa-cloud-sun"></i> О проекте</h3>
+            <p><strong>Weather Moscow</strong> — современное веб-приложение для отображения погоды в Москве.</p>
+            <p><strong>Технологии:</strong> ASP.NET MVC 5, .NET Framework 4.8, C#, WeatherAPI.com, HTML5, CSS3, JavaScript.</p>
+            <p><strong>Функционал:</strong> текущая погода, почасовой прогноз (оставшиеся часы дня + следующий день), прогноз на 3 дня. Адаптивный дизайн с эффектами стекла.</p>
+            <p><strong>Разработчик:</strong> Топорков Александр</p>
+            <p><strong>Год создания:</strong> 2026</p>
+        </div>
+    </div>
+
+    <script>
+        function showModal(type) {
+            if (type === 'about') {
+                document.getElementById('aboutModal').style.display = 'flex';
+            } else if (type === 'home') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        function closeModal() {
+            document.getElementById('aboutModal').style.display = 'none';
+        }
+        window.onclick = function (event) {
+            if (event.target == document.getElementById('aboutModal')) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
